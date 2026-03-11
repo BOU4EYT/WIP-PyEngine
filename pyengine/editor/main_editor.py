@@ -905,6 +905,8 @@ class Viewport(tk.Frame):
 
 # ── Console Panel ──────────────────────────────────────────────────────────
 class ConsolePanel(tk.Frame):
+    MAX_LINES = 2000
+
     def __init__(self, parent):
         super().__init__(parent, bg=PANEL)
 
@@ -930,14 +932,28 @@ class ConsolePanel(tk.Frame):
         self.text.tag_config("ok",    foreground=GREEN)
 
         # Redirect stdout/stderr
+        self._orig_stdout = sys.stdout
+        self._orig_stderr = sys.stderr
         sys.stdout = ConsoleRedirect(self, "info")
         sys.stderr = ConsoleRedirect(self, "error")
 
     def log(self, msg: str, level="info"):
         self.text.config(state="normal")
         self.text.insert("end", msg + "\n", level)
+
+        line_count = int(self.text.index("end-1c").split(".")[0])
+        overflow = line_count - self.MAX_LINES
+        if overflow > 0:
+            self.text.delete("1.0", f"{overflow + 1}.0")
+
         self.text.see("end")
         self.text.config(state="disabled")
+
+    def restore_streams(self):
+        if sys.stdout is not self._orig_stdout:
+            sys.stdout = self._orig_stdout
+        if sys.stderr is not self._orig_stderr:
+            sys.stderr = self._orig_stderr
 
     def clear(self):
         self.text.config(state="normal")
@@ -1374,4 +1390,5 @@ class PlayerScript(UserScript):
 
     def _on_close(self):
         self.stop()
+        self.console.restore_streams()
         self.root.destroy()
