@@ -1,0 +1,72 @@
+{
+  "name": "Demo Scene",
+  "gravity_x": 0.0,
+  "gravity_y": 980.0,
+  "ambient_light": [255, 255, 255],
+  "objects": [
+    {
+      "id": "cam001",
+      "name": "Main Camera",
+      "tag": "Untagged",
+      "active": true,
+      "layer": 0,
+      "components": [
+        {"type": "Transform", "enabled": true, "x": 0, "y": 0, "rotation": 0, "scale_x": 1, "scale_y": 1},
+        {"type": "Camera",    "enabled": true, "zoom": 1.0, "background_color": [20, 20, 35], "follow_target": "Player", "follow_smoothing": 6.0}
+      ]
+    },
+    {
+      "id": "plr001",
+      "name": "Player",
+      "tag": "Player",
+      "active": true,
+      "layer": 0,
+      "components": [
+        {"type": "Transform",      "enabled": true, "x": 0, "y": -80, "rotation": 0, "scale_x": 1, "scale_y": 1},
+        {"type": "SpriteRenderer", "enabled": true, "sprite_path": null, "color": [137, 180, 250], "width": 32, "height": 48, "layer": 1, "flip_x": false, "flip_y": false, "opacity": 255},
+        {"type": "BoxCollider",    "enabled": true, "width": 28, "height": 46, "offset_x": 0, "offset_y": 0, "is_trigger": false, "collision_mask": []},
+        {"type": "Rigidbody",      "enabled": true, "gravity_scale": 1.0, "mass": 1.0, "is_static": false, "freeze_rotation": true, "drag": 0.0, "angular_drag": 0.05, "bounciness": 0.0},
+        {"type": "ScriptComponent","enabled": true, "script_path": "scripts/player_script.py"}
+      ]
+    },
+    {
+      "id": "gnd001",
+      "name": "Ground",
+      "tag": "Ground",
+      "active": true,
+      "layer": 0,
+      "components": [
+        {"type": "Transform",      "enabled": true, "x": 0, "y": 160, "rotation": 0, "scale_x": 1, "scale_y": 1},
+        {"type": "SpriteRenderer", "enabled": true, "sprite_path": null, "color": [74, 74, 104], "width": 600, "height": 32, "layer": 0, "flip_x": false, "flip_y": false, "opacity": 255},
+        {"type": "BoxCollider",    "enabled": true, "width": 600, "height": 32, "offset_x": 0, "offset_y": 0, "is_trigger": false, "collision_mask": []},
+        {"type": "Rigidbody",      "enabled": true, "gravity_scale": 0.0, "mass": 1.0, "is_static": true, "freeze_rotation": true, "drag": 0.0, "angular_drag": 0.0, "bounciness": 0.0}
+      ]
+    },
+    {
+      "id": "plt001",
+      "name": "Platform 1",
+      "tag": "Ground",
+      "active": true,
+      "layer": 0,
+      "components": [
+        {"type": "Transform",      "enabled": true, "x": -180, "y": 60, "rotation": 0, "scale_x": 1, "scale_y": 1},
+        {"type": "SpriteRenderer", "enabled": true, "sprite_path": null, "color": [88, 91, 112], "width": 160, "height": 24, "layer": 0, "flip_x": false, "flip_y": false, "opacity": 255},
+        {"type": "BoxCollider",    "enabled": true, "width": 160, "height": 24, "offset_x": 0, "offset_y": 0, "is_trigger": false, "collision_mask": []},
+        {"type": "Rigidbody",      "enabled": true, "gravity_scale": 0.0, "mass": 1.0, "is_static": true, "freeze_rotation": true, "drag": 0.0, "angular_drag": 0.0, "bounciness": 0.0}
+      ]
+    },
+    {
+      "id": "plt002",
+      "name": "Platform 2",
+      "tag": "Ground",
+      "active": true,
+      "layer": 0,
+      "components": [
+        {"type": "Transform",      "enabled": true, "x": 180, "y": 0, "rotation": 0, "scale_x": 1, "scale_y": 1},
+        {"type": "SpriteRenderer", "enabled": true, "sprite_path": null, "color": [88, 91, 112], "width": 160, "height": 24, "layer": 0, "flip_x": false, "flip_y": false, "opacity": 255},
+        {"type": "BoxCollider",    "enabled": true, "width": 160, "height": 24, "offset_x": 0, "offset_y": 0, "is_trigger": false, "collision_mask": []},
+        {"type": "Rigidbody",      "enabled": true, "gravity_scale": 0.0, "mass": 1.0, "is_static": true, "freeze_rotation": true, "drag": 0.0, "angular_drag": 0.0, "bounciness": 0.0}
+      ]
+    }
+  ]
+}
