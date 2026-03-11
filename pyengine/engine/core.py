@@ -45,10 +45,13 @@ MAX_FRAME_TIME = 0.05
 #  GPU asset manager  — textures live in VRAM, CPU surfaces freed after upload
 # ─────────────────────────────────────────────────────────────────────────────
 class GPUAssetManager:
+    MAX_CACHE = 512
+
     def __init__(self, renderer, project_root: str = "."):
         self.renderer     = renderer
         self.project_root = project_root
-        self._cache: dict = {}          # key → Texture
+        self._cache: dict = {}          # key → Texture / tuple(Texture, w, h)
+        self._order: list = []          # LRU order
 
     def _resolve(self, path: str) -> str:
         return path if os.path.isabs(path) else os.path.join(self.project_root, path)
@@ -58,30 +61,65 @@ class GPUAssetManager:
         tex.blend_mode = 1   # SDL_BLENDMODE_BLEND
         return tex
 
+    def _touch(self, key):
+        if key in self._order:
+            self._order.remove(key)
+        self._order.append(key)
+
+    def _dispose_cached(self, value):
+        # Allow SDL texture memory to be reclaimed promptly.
+        tex = value[0] if isinstance(value, tuple) else value
+        try:
+            tex.destroy()
+        except Exception:
+            pass
+
+    def _set_cache(self, key, value):
+        if key in self._cache:
+            self._dispose_cached(self._cache[key])
+        self._cache[key] = value
+        self._touch(key)
+        while len(self._cache) > self.MAX_CACHE:
+            old_key = self._order.pop(0)
+            old_val = self._cache.pop(old_key, None)
+            if old_val is not None:
+                self._dispose_cached(old_val)
+
     def get_sprite(self, path: str, w: int, h: int) -> "Texture":
         key = ("img", path, w, h)
-        if key not in self._cache:
-            full = self._resolve(path)
-            try:
-                surf = pygame.image.load(full).convert_alpha()
-                if w and h:
-                    surf = pygame.transform.scale(surf, (w, h))
-                self._cache[key] = self._surf_to_tex(surf)
-                # surf goes out of scope → freed
-            except Exception as e:
-                print(f"[GPUAssets] Cannot load '{full}': {e}")
-                self._cache[key] = self._make_fallback(w or 32, h or 32)
-        return self._cache[key]
+        tex = self._cache.get(key)
+        if tex is not None:
+            self._touch(key)
+            return tex
+
+        full = self._resolve(path)
+        try:
+            surf = pygame.image.load(full).convert_alpha()
+            if w and h:
+                surf = pygame.transform.scale(surf, (w, h))
+            tex = self._surf_to_tex(surf)
+            # surf goes out of scope → freed
+        except Exception as e:
+            print(f"[GPUAssets] Cannot load '{full}': {e}")
+            tex = self._make_fallback(w or 32, h or 32)
+
+        self._set_cache(key, tex)
+        return tex
 
     def get_solid(self, color: tuple, w: int, h: int) -> "Texture":
         r, g, b = color[0], color[1], color[2]
         a = color[3] if len(color) > 3 else 255
         key = ("solid", r, g, b, a, w, h)
-        if key not in self._cache:
-            surf = pygame.Surface((w, h), pygame.SRCALPHA)
-            surf.fill((r, g, b, a))
-            self._cache[key] = self._surf_to_tex(surf)
-        return self._cache[key]
+        tex = self._cache.get(key)
+        if tex is not None:
+            self._touch(key)
+            return tex
+
+        surf = pygame.Surface((w, h), pygame.SRCALPHA)
+        surf.fill((r, g, b, a))
+        tex = self._surf_to_tex(surf)
+        self._set_cache(key, tex)
+        return tex
 
     def _make_fallback(self, w: int, h: int) -> "Texture":
         surf = pygame.Surface((w, h), pygame.SRCALPHA)
@@ -89,20 +127,31 @@ class GPUAssetManager:
         return self._surf_to_tex(surf)
 
     def text_texture(self, font, text: str, color) -> tuple:
-        """Returns (Texture, w, h). Caller responsible for evicting stale entries."""
         key = ("txt", text, color)
-        if key not in self._cache:
-            surf = font.render(text, True, color)
-            self._cache[key] = (self._surf_to_tex(surf), surf.get_width(), surf.get_height())
-        return self._cache[key]
+        tex_data = self._cache.get(key)
+        if tex_data is not None:
+            self._touch(key)
+            return tex_data
+
+        surf = font.render(text, True, color)
+        tex_data = (self._surf_to_tex(surf), surf.get_width(), surf.get_height())
+        self._set_cache(key, tex_data)
+        return tex_data
 
     def invalidate_sprite(self, path: str):
         keys = [k for k in self._cache if k[0] == "img" and k[1] == path]
         for k in keys:
-            del self._cache[k]
+            val = self._cache.pop(k, None)
+            if val is not None:
+                self._dispose_cached(val)
+            if k in self._order:
+                self._order.remove(k)
 
     def clear(self):
+        for val in self._cache.values():
+            self._dispose_cached(val)
         self._cache.clear()
+        self._order.clear()
 
 
 # ─────────────────────────────────────────────────────────────────────────────

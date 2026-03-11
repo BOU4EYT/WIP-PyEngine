@@ -63,18 +63,21 @@ class PhysicsEngine:
                 if col_b.collision_mask and obj_a.tag not in col_b.collision_mask:
                     continue
 
+                is_trigger = col_a.is_trigger or col_b.is_trigger
+
                 if not col_a.overlaps(col_b):
                     # Handle collision exit
                     pair = (obj_a.id, obj_b.id)
                     if pair in self._active_collisions:
                         self._active_collisions.discard(pair)
-                        self._fire_event("on_collision_exit", obj_a, obj_b)
+                        if is_trigger:
+                            self._fire_event("on_trigger_exit", obj_a, obj_b)
+                        else:
+                            self._fire_event("on_collision_exit", obj_a, obj_b)
                     continue
 
                 pair = (obj_a.id, obj_b.id)
                 new_collisions.add(pair)
-
-                is_trigger = col_a.is_trigger or col_b.is_trigger
 
                 if pair not in self._active_collisions:
                     # Enter

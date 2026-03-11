@@ -37,7 +37,6 @@ def update(events):
     _mouse_scroll = 0
 
     global _keys_down, _mouse_buttons, _mouse_pos
-    _keys_down = set(pygame.key.get_pressed().__iter__())
 
     # Re-read raw state
     pressed = pygame.key.get_pressed()
